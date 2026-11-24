@@ -20,6 +20,7 @@ Terminal Africa Shipping Method Plugin for WooCommerce
 With Terminal Africa for WooCommerce, you can;
 
 - Receive payment in foreign currencies - USD, Pounds, and more.
+
 - Add multiple couriers like DHL, FedEx, and UPS to your online store.
 - Earn money from deliveries by adding markups to shipping fees.
 - Enjoy fast and reliable customer support on any inquiries or issues.
