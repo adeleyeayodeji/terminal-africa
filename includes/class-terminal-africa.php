@@ -209,11 +209,11 @@ class TerminalAfricaShippingPlugin
             add_action('woocommerce_checkout_update_order_review', array($this, 'checkout_update_refresh_shipping_methods'), PHP_INT_MAX, 1);
             // add_action('woocommerce_add_to_cart', array($this, 'remove_wc_session_on_cart_action'), 10, 6);
             //listen to add to cart
-            add_action('woocommerce_add_to_cart', array($this, 'add_to_cart_event'), 10, 6);
+            // add_action('woocommerce_add_to_cart', array($this, 'add_to_cart_event'), 10, 6);
             //listen to update cart
-            add_action('woocommerce_after_cart_item_quantity_update', array($this, 'update_cart_event'), 10, 3);
+            // add_action('woocommerce_after_cart_item_quantity_update', array($this, 'update_cart_event'), 10, 3);
             //listen to remove cart
-            add_action('woocommerce_cart_item_removed', array($this, 'remove_cart_event'), 10, 2);
+            // add_action('woocommerce_cart_item_removed', array($this, 'remove_cart_event'), 10, 2);
             //add new column to shop order page
             add_filter('manage_edit-shop_order_columns', array($this, 'terminal_add_new_order_admin_list_column'), 20);
             //add new column to shop order page

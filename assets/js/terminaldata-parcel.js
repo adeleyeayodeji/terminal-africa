@@ -41,6 +41,7 @@ class TerminalDataParcel {
       //do nothing
       return;
     }
+    return;
     //Save cart item as parcel
     this.jquery.ajax({
       type: "POST",

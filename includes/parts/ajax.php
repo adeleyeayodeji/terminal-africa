@@ -46,7 +46,7 @@ trait Ajax
         //ajax terminal_africa_enable_terminal
         add_action('wp_ajax_terminal_africa_enable_terminal', array(self::class, 'terminal_africa_enable_terminal'));
         add_action('wp_ajax_nopriv_terminal_africa_enable_terminal', array(self::class, 'terminal_africa_enable_terminal'));
-        //ajax terminal_africa_save_cart_item
+        //ajax terminal_africa_save_cart_item /// SHUT DOWN FOR NOW
         add_action('wp_ajax_terminal_africa_save_cart_item', array($this, 'terminal_africa_save_cart_item'));
         add_action('wp_ajax_nopriv_terminal_africa_save_cart_item', array($this, 'terminal_africa_save_cart_item'));
         //ajax terminal_africa_process_terminal_rates
@@ -980,10 +980,100 @@ trait Ajax
         }
     }
 
+    /**
+     * Build the Terminal parcel object from the current WooCommerce cart
+     *
+     * @return array ['code' => int, 'message' => string, 'data' => array]
+     */
+    private function build_terminal_parcel_from_cart()
+    {
+        //recaculate cart total
+        WC()->cart->calculate_totals();
+
+        //get cart item
+        $cart_item = WC()->cart->get_cart();
+        //check if cart item is empty
+        if (empty($cart_item)) {
+            return [
+                'code' => 400,
+                'message' => 'Cart is empty',
+                'data' => [],
+            ];
+        }
+
+        $data_items = [];
+        //loop through cart items
+        foreach ($cart_item as $item) {
+            //$product_id
+            $product_id = $item['product_id'];
+
+            //get product hs code
+            $terminal_hscode = get_post_meta($product_id, 'terminal_hscode', true);
+
+            //get product image
+            $product_image = get_the_post_thumbnail_url($product_id);
+
+            //get weight
+            $weight = !empty($item['data']->get_weight()) ? (float)$item['data']->get_weight() : (float)get_option('terminal_default_shipping_weight', 0.1);
+
+            //get quantity
+            $quantity = !empty($item['quantity']) ? intval($item['quantity']) : 1;
+
+            //data items
+            $data_items[] = [
+                'name' => $item['data']->get_name(),
+                'quantity' => $quantity,
+                'value' => $item['line_total'],
+                'description' => "{$quantity} of {$item['data']->get_name()} at {$item['data']->get_price()} each for a total of {$item['line_total']}",
+                'type' => 'parcel',
+                'currency' => get_woocommerce_currency(),
+                'weight' => $weight * $quantity,
+                'hs_code' => $terminal_hscode,
+                'image' => $product_image ? $product_image : TERMINAL_AFRICA_PLUGIN_ASSETS_URL . '/img/logo-footer.png',
+                'plugin_product_id' => $product_id
+            ];
+        }
+        //check if terminal_default_packaging_id is set
+        $packaging_id = get_option('terminal_default_packaging_id');
+        //verify packaging id
+        $verifyDefaultPackaging = verifyDefaultPackaging($packaging_id);
+        //check if verifyDefaultPackaging is 200
+        if ($verifyDefaultPackaging['code'] != 200) {
+            return [
+                'code' => 400,
+                'message' => 'Unable to verify default packaging, please try again',
+                'data' => [],
+            ];
+        }
+
+        //get the domain
+        $domain = parse_url(site_url(), PHP_URL_HOST);
+
+        return [
+            'code' => 200,
+            'message' => 'success',
+            'data' => [
+                'packaging' => $verifyDefaultPackaging['packaging_id'],
+                'weight_unit' => 'kg',
+                'items' => $data_items,
+                'description' => 'Order from ' . get_bloginfo('name'),
+                'metadata' => [
+                    'domain' => $domain,
+                    'source' => 'wordpress'
+                ],
+            ],
+        ];
+    }
+
     //terminal_africa_save_cart_item
     public function terminal_africa_save_cart_item()
     {
         try {
+            //SHUT DOWN FOR NOW, WE WILL REVISIT THIS LATER
+            wp_send_json([
+                'code' => 400,
+                'message' => 'This feature is currently unavailable. Please try again later.'
+            ]);
             //check if its ajax
             $nonce = sanitize_text_field($_POST['nonce']);
             if (!wp_verify_nonce($nonce, 'terminal_africa_nonce')) {
@@ -1007,81 +1097,15 @@ trait Ajax
                 session_start();
             }
 
-            //recaculate cart total
-            WC()->cart->calculate_totals();
-
-            //get cart item
-            $cart_item = WC()->cart->get_cart();
-            //check if cart item is empty
-            if (empty($cart_item)) {
+            //build parcel from cart items
+            $build_parcel = $this->build_terminal_parcel_from_cart();
+            if ($build_parcel['code'] != 200) {
                 wp_send_json([
                     'code' => 400,
-                    'message' => 'Cart is empty'
+                    'message' => $build_parcel['message']
                 ]);
             }
-
-            $data_items = [];
-            //loop through cart items
-            foreach ($cart_item as $item) {
-                //$product_id
-                $product_id = $item['product_id'];
-
-                //get product hs code
-                $terminal_hscode = get_post_meta($product_id, 'terminal_hscode', true);
-
-                //get product image
-                $product_image = get_the_post_thumbnail_url($product_id);
-
-                //get weight
-                $weight = !empty($item['data']->get_weight()) ? (float)$item['data']->get_weight() : (float)get_option('terminal_default_shipping_weight', 0.1);
-
-                //get quantity
-                $quantity = !empty($item['quantity']) ? intval($item['quantity']) : 1;
-
-                //data items
-                $data_items[] = [
-                    'name' => $item['data']->get_name(),
-                    'quantity' => $quantity,
-                    'value' => $item['line_total'],
-                    'description' => "{$quantity} of {$item['data']->get_name()} at {$item['data']->get_price()} each for a total of {$item['line_total']}",
-                    'type' => 'parcel',
-                    'currency' => get_woocommerce_currency(),
-                    'weight' => $weight * $quantity,
-                    'hs_code' => $terminal_hscode,
-                    'image' => $product_image ? $product_image : TERMINAL_AFRICA_PLUGIN_ASSETS_URL . '/img/logo-footer.png',
-                    'plugin_product_id' => $product_id
-                ];
-            }
-            //check if terminal_default_packaging_id is set
-            $packaging_id = get_option('terminal_default_packaging_id');
-            //verify packaging id
-            $verifyDefaultPackaging = verifyDefaultPackaging($packaging_id);
-            //check if verifyDefaultPackaging is 200
-            if ($verifyDefaultPackaging['code'] != 200) {
-                wp_send_json([
-                    'code' => 400,
-                    'message' => 'Unable to verify default packaging, please try again'
-                ]);
-            }
-            //get new packaging id
-            $packaging_id = $verifyDefaultPackaging['packaging_id'];
-
-            //site url
-            $site_url = site_url();
-            //get the domain
-            $domain = parse_url($site_url, PHP_URL_HOST);
-
-            //arrange parcel
-            $parcel = [
-                'packaging' => $packaging_id,
-                'weight_unit' => 'kg',
-                'items' => $data_items,
-                'description' => 'Order from ' . get_bloginfo('name'),
-                'metadata' => [
-                    'domain' => $domain,
-                    'source' => 'wordpress'
-                ],
-            ];
+            $parcel = $build_parcel['data'];
             //terminal session
             $terminalSession = TerminalSession::instance();
             //check if terminal_africa_parcel_id is set
@@ -1179,57 +1203,57 @@ trait Ajax
             //check if merchant_address_id is set
             $merchant_address_id = get_option('terminal_africa_merchant_address_id');
             if (!empty($merchant_address_id)) {
-                //check if not empty $parcel_id 
-                $parcel_id = $terminalSession->get('terminal_africa_parcel_id');
-                if (empty($parcel_id)) {
+                //pickup address: merchant address object from the API
+                $merchant_address = getTerminalAddressById($merchant_address_id);
+                if ($merchant_address['code'] != 200 || empty($merchant_address['data'])) {
                     //wc notice
-                    wc_add_notice('Terminal Parcel is empty, please refresh the page and try again', 'error');
-                    //return error
+                    wc_add_notice('Unable to get Terminal merchant address, please contact the admin', 'error');
                     wp_send_json([
                         'code' => 400,
-                        'message' => 'Terminal Parcel is empty, please refresh the page and try again'
+                        'message' => 'Unable to get Terminal merchant address: ' . $merchant_address['message'],
+                        'endpoint' => 'get_address'
                     ]);
                 }
-                $terminalSession = TerminalSession::instance();
-                //check if address id is set
-                $address_id = $terminalSession->get('terminal_africa_guest_address_id' . $guest_email_hashed);
-                if (empty($address_id)) {
-                    //create address
-                    $create_address = createTerminalAddress($first_name, $last_name, $email, $phone, $line_1, $line_2, $city, $state, $country, $zip_code);
-                    //check if address is created
-                    if ($create_address['code'] == 200) {
-                        //save address id wc session
-                        $terminalSession->set('terminal_africa_guest_address_id' . $guest_email_hashed, $create_address['data']->address_id);
-                        $address_id = $create_address['data']->address_id;
-                    } else {
-                        //delete terminal_africa_guest_address_id
-                        $terminalSession->delete('terminal_africa_guest_address_id' . $guest_email_hashed);
-                        //send error
-                        wp_send_json([
-                            'code' => 400,
-                            'message' => $create_address['message'],
-                            'endpoint' => 'create_address'
-                        ]);
-                    }
-                } else {
-                    //update address
-                    $update_address = updateTerminalAddress($address_id, $first_name, $last_name, $email, $phone, $line_1, $line_2, $city, $state, $country, $zip_code);
-                    //check if address is updated
-                    if ($update_address['code'] == 200) {
-                        //save address id wc session
-                        $terminalSession->set('terminal_africa_guest_address_id' . $guest_email_hashed, $update_address['data']->address_id);
-                        $address_id = $update_address['data']->address_id;
-                    } else {
-                        //delete terminal_africa_guest_address_id
-                        $terminalSession->delete('terminal_africa_guest_address_id' . $guest_email_hashed);
-                        //send error
-                        wp_send_json([
-                            'code' => 400,
-                            'message' => $update_address['message'],
-                            'endpoint' => 'update_address'
-                        ]);
+                $merchant_address = $merchant_address['data'];
+                $pickup_address = [];
+                foreach (['first_name', 'last_name', 'email', 'phone', 'line1', 'line2', 'city', 'state', 'country', 'zip', 'is_residential'] as $field) {
+                    if (isset($merchant_address->$field) && $merchant_address->$field !== '') {
+                        $pickup_address[$field] = $merchant_address->$field;
                     }
                 }
+
+                //delivery address: customer address from the checkout
+                $delivery_address = [
+                    'first_name' => $first_name,
+                    'last_name' => $last_name,
+                    'email' => $email,
+                    'phone' => $phone,
+                    'line1' => $line_1,
+                    'line2' => $line_2,
+                    'city' => $city,
+                    'state' => $state,
+                    'country' => $country,
+                    'zip' => $zip_code,
+                ];
+                //persist_data requires every field, fill empty ones like createAddress does
+                foreach ($delivery_address as $key => $value) {
+                    if (empty($value)) {
+                        $delivery_address[$key] = '--';
+                    }
+                }
+
+                //parcel: built on the server from the cart items
+                $build_parcel = $this->build_terminal_parcel_from_cart();
+                if ($build_parcel['code'] != 200) {
+                    //wc notice
+                    wc_add_notice($build_parcel['message'], 'error');
+                    wp_send_json([
+                        'code' => 400,
+                        'message' => $build_parcel['message'],
+                        'endpoint' => 'parcel'
+                    ]);
+                }
+                $parcel = $build_parcel['data'];
 
                 $enable_free_shipping = 'false';
 
@@ -1252,13 +1276,19 @@ trait Ajax
                     }
                 }
 
-                $address_from = $merchant_address_id;
-                $address_to = $address_id;
-                $parcel = $parcel_id;
                 //get rates
-                $get_rates = getTerminalRatesvbyAddressId($address_from, $address_to, $parcel);
+                $get_rates = getTerminalRatesv2($pickup_address, $delivery_address, $parcel);
                 //check if rates is gotten
                 if ($get_rates['code'] == 200) {
+                    //save the persisted delivery address id, used to create the shipment on order
+                    $first_rate = is_array($get_rates['data']) && !empty($get_rates['data']) ? reset($get_rates['data']) : null;
+                    if ($first_rate && !empty($first_rate->delivery_address) && is_string($first_rate->delivery_address)) {
+                        $terminalSession->set('terminal_africa_guest_address_id' . $guest_email_hashed, $first_rate->delivery_address);
+                    }
+                    //save parcel wc session
+                    if ($first_rate && !empty($first_rate->parcel) && is_string($first_rate->parcel)) {
+                        $terminalSession->set('terminal_africa_parcel_id', $first_rate->parcel);
+                    }
                     $terminal_price_markup = get_option('terminal_custom_price_mark_up', '');
                     //get mode
                     $markupmode = get_option('terminal_custom_price_mark_up_mode', 'percentage');
@@ -1318,6 +1348,7 @@ trait Ajax
             $pickuptime = sanitize_text_field($_POST['pickup']);
             $carrierlogo = sanitize_text_field($_POST['carrierlogo']);
             $initial_amount = sanitize_text_field($_POST['initial_amount']);
+
             //wc session
             WC()->session->set('terminal_africa_carriername', $carriername);
             WC()->session->set('terminal_africa_amount', $amount);

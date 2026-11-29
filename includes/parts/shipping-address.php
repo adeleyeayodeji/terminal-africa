@@ -247,7 +247,7 @@ trait Shipping
                 //
                 return [
                     'code' => $response->status_code,
-                    'message' => $body->message,
+                    'message' => isset($body->message) ? $body->message : 'Request failed.',
                     'data' => [],
                 ];
             }
@@ -1078,6 +1078,82 @@ trait Shipping
                 'currency' => get_woocommerce_currency(),
                 'domain' => $domain
             ]));
+            return [
+                'code' => 500,
+                'message' => $e->getMessage(),
+                'data' => [],
+            ];
+        }
+    }
+
+    /**
+     * getTerminalRatesv2
+     * Get quotes for shipment (POST rates/shipment/quotes)
+     *
+     * @see https://docs.terminal.africa/tship/rate/get-quotes-for-shipment
+     * @param array $pickup_address Pickup address object
+     * @param array $delivery_address Delivery address object
+     * @param array $parcel Parcel object
+     * @return array
+     */
+    public static function getTerminalRatesv2($pickup_address, $delivery_address, $parcel)
+    {
+        $payload = [];
+        try {
+            if (!self::$skkey) {
+                return [
+                    'code' => 404,
+                    'message' => "Invalid API Key",
+                    'data' => [],
+                ];
+            }
+            //get woocommerce currency
+            $currency = get_woocommerce_currency();
+            //allowed currencies
+            $allowed_currencies =  ['AED', 'AUD', 'CAD', 'CNY', 'EUR', 'GBP', 'GHS', 'HKD', 'KES', 'NGN', 'TZS', 'UGX', 'USD', 'ZAR'];
+            //check if currency is allowed
+            if (!in_array($currency, $allowed_currencies)) {
+                //set default usd
+                $currency = 'USD';
+            }
+            //payload
+            $payload = [
+                'pickup_address' => $pickup_address,
+                'delivery_address' => $delivery_address,
+                'parcel' => $parcel,
+                'currency' => $currency,
+                //persist so the returned rate_id can be used to arrange shipment/delivery
+                'persist_data' => true,
+            ];
+            $response = Requests::post(
+                self::$enpoint . 'rates/shipment/quotes',
+                [
+                    'Authorization' => 'Bearer ' . self::$skkey,
+                    'Content-Type' => 'application/json'
+                ] + self::$request_header,
+                json_encode($payload),
+                //time out 60 seconds
+                ['timeout' => 60]
+            );
+            $body = json_decode($response->body);
+            //check if response is ok
+            if ($response->status_code == 200) {
+                return [
+                    'code' => 200,
+                    'message' => 'success',
+                    'data' => $body->data,
+                ];
+            } else {
+                //logTerminalErrorData
+                logTerminalErrorData($response->body, self::$enpoint . 'rates/shipment/quotes' . "?" . http_build_query($payload));
+                return [
+                    'code' => $response->status_code,
+                    'message' => isset($body->message) ? $body->message : 'Unable to get rates',
+                    'data' => [],
+                ];
+            }
+        } catch (\Exception $e) {
+            logTerminalError($e, self::$enpoint . 'rates/shipment/quotes' . "?" . http_build_query($payload));
             return [
                 'code' => 500,
                 'message' => $e->getMessage(),

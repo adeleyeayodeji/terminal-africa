@@ -10,6 +10,7 @@ jQuery(document).ready(function ($) {
       //do nothing
       return;
     }
+    return;
     //Save cart item as parcel
     $.ajax({
       type: "POST",

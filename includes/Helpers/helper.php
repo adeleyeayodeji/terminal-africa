@@ -138,6 +138,15 @@ if (!function_exists('getTerminalRatesvbyAddressId')) {
     }
 }
 
+//getTerminalRatesv2
+if (!function_exists('getTerminalRatesv2')) {
+    //get terminal rates (quotes for shipment)
+    function getTerminalRatesv2($pickup_address, $delivery_address, $parcel)
+    {
+        return terminal_africa_shipping_plugin()::getTerminalRatesv2($pickup_address, $delivery_address, $parcel);
+    }
+}
+
 //getTerminalRateData
 if (!function_exists('getTerminalRateData')) {
     //get terminal rate data
