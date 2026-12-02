@@ -6,7 +6,7 @@ Author: Terminal
 Requires at least: 6.0
 Requires PHP: 5.6
 Tested up to: 7.1
-Stable tag: 1.13.28
+Stable tag: 1.14.0
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: terminal-africa
@@ -60,6 +60,11 @@ Yes. Terminal Africa has an address validation process that automatically verifi
 You can get the API key from your Terminal Africa account. You can create an account [here](https://app.terminal.africa/sign-up/).
 
 == Changelog ==
+
+= 1.14.0 =
+
+- Every Terminal Africa API request now sends the plugin version, so Terminal can tell stores on old versions to update
+- Shows a notice in WP admin when Terminal asks you to update the plugin
 
 = 1.13.28 =
 

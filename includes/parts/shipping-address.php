@@ -5,7 +5,7 @@ namespace TerminalAfrica\Includes\Parts;
 //security
 defined('ABSPATH') or die('No script kiddies please!');
 
-use \WpOrg\Requests\Requests;
+use App\Terminal\Core\TerminalRequests;
 
 /**
  * Shipping Engine Module
@@ -33,7 +33,7 @@ trait Shipping
     {
         try {
             //get rate 
-            $response = Requests::get(self::$enpoint . 'rates/' . $rateid, [
+            $response = TerminalRequests::get(self::$enpoint . 'rates/' . $rateid, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             //decode body
@@ -99,7 +99,7 @@ trait Shipping
     {
         try {
             //get dropoff locations
-            $response = Requests::get(self::$enpoint . 'carriers/locations/drop-off?' . http_build_query($query_params), [
+            $response = TerminalRequests::get(self::$enpoint . 'carriers/locations/drop-off?' . http_build_query($query_params), [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             //decode body
@@ -158,7 +158,7 @@ trait Shipping
                 return $data;
             }
             //get countries
-            $response  = Requests::get(self::$enpoint . 'countries', [
+            $response  = TerminalRequests::get(self::$enpoint . 'countries', [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             //check if response is ok
@@ -222,7 +222,7 @@ trait Shipping
                 ];
             }
             //get countries
-            $response = Requests::get(self::$enpoint . 'states?country_code=' . $countryCode, [
+            $response = TerminalRequests::get(self::$enpoint . 'states?country_code=' . $countryCode, [
                 'Authorization' => 'Bearer ' . self::$skkey,
                 'Content-Type' => 'application/json'
             ] + self::$request_header);
@@ -297,7 +297,7 @@ trait Shipping
             //query builder
             $query = http_build_query($query);
             //get cities
-            $response = Requests::get(self::$enpoint . 'cities?' . $query, [
+            $response = TerminalRequests::get(self::$enpoint . 'cities?' . $query, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -410,7 +410,7 @@ trait Shipping
                 ];
             }
             //get address
-            $response  = Requests::get(self::$enpoint . 'addresses/' . $address_id, [
+            $response  = TerminalRequests::get(self::$enpoint . 'addresses/' . $address_id, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -490,7 +490,7 @@ trait Shipping
                 }
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'addresses',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -600,7 +600,7 @@ trait Shipping
             }
 
             //request 
-            $response = Requests::put(
+            $response = TerminalRequests::put(
                 self::$enpoint . 'addresses/' . $merchant_address_id,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -702,7 +702,7 @@ trait Shipping
             $query = http_build_query($param);
 
             //get address
-            $response  = Requests::get(self::$enpoint . 'addresses?' . $query, [
+            $response  = TerminalRequests::get(self::$enpoint . 'addresses?' . $query, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -749,7 +749,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'parcels',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -804,7 +804,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::put(
+            $response = TerminalRequests::put(
                 self::$enpoint . 'parcels' . "/" . $parcel_id,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -858,7 +858,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::get(
+            $response = TerminalRequests::get(
                 self::$enpoint . 'parcels' . "/" . $parcel_id,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -917,7 +917,7 @@ trait Shipping
             //get order rate_id meta
             $plugin_rate_id = get_post_meta($order_id, 'Terminal_africa_rateid', true);
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'shipments',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1031,7 +1031,7 @@ trait Shipping
             }
             //query builder
             $query = http_build_query($query);
-            $response = Requests::get(
+            $response = TerminalRequests::get(
                 self::$enpoint . 'rates/shipment/?' . $query,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1064,7 +1064,8 @@ trait Shipping
                 ]));
                 return [
                     'code' => $response->status_code,
-                    'message' => $body->message,
+                    //shoppers see this message at checkout: never show them the raw "update your plugin" error
+                    'message' => TerminalRequests::is_blocked_response($response) ? TerminalRequests::shopper_message() : $body->message,
                     'data' => [],
                 ];
             }
@@ -1125,7 +1126,7 @@ trait Shipping
                 //persist so the returned rate_id can be used to arrange shipment/delivery
                 'persist_data' => true,
             ];
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'rates/shipment/quotes',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1148,7 +1149,8 @@ trait Shipping
                 logTerminalErrorData($response->body, self::$enpoint . 'rates/shipment/quotes' . "?" . http_build_query($payload));
                 return [
                     'code' => $response->status_code,
-                    'message' => isset($body->message) ? $body->message : 'Unable to get rates',
+                    //shoppers see this message at checkout: never show them the raw "update your plugin" error
+                    'message' => TerminalRequests::is_blocked_response($response) ? TerminalRequests::shopper_message() : (isset($body->message) ? $body->message : 'Unable to get rates'),
                     'data' => [],
                 ];
             }
@@ -1187,7 +1189,7 @@ trait Shipping
                     'data' => [],
                 ];
             }
-            $response = Requests::get(
+            $response = TerminalRequests::get(
                 self::$enpoint . 'rates/' . $rate_id,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1353,7 +1355,7 @@ trait Shipping
             $query = http_build_query($query);
 
             //get cities
-            $response = Requests::get(self::$enpoint . 'users/wallet?' . $query, [
+            $response = TerminalRequests::get(self::$enpoint . 'users/wallet?' . $query, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
 
@@ -1421,7 +1423,7 @@ trait Shipping
             //query builder
             $query = http_build_query($query);
             //get cities
-            $response = Requests::get(self::$enpoint . 'carriers?' . $query, [
+            $response = TerminalRequests::get(self::$enpoint . 'carriers?' . $query, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -1479,7 +1481,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'carriers/multiple/enable',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1535,7 +1537,7 @@ trait Shipping
                     'data' => [],
                 ];
             }
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'carriers/multiple/enable',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1600,7 +1602,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'carriers/multiple/disable',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1657,7 +1659,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'carriers/multiple/disable',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1724,7 +1726,7 @@ trait Shipping
                 ];
             }
             //get cities
-            $response = Requests::get(self::$enpoint . 'packaging', [
+            $response = TerminalRequests::get(self::$enpoint . 'packaging', [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -1800,7 +1802,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'packaging',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1874,7 +1876,7 @@ trait Shipping
                 ];
             }
             //get cities
-            $response = Requests::get(self::$enpoint . 'packaging/' . $packaging_id, [
+            $response = TerminalRequests::get(self::$enpoint . 'packaging/' . $packaging_id, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -1946,7 +1948,7 @@ trait Shipping
                 $args["dropoff_id"] = $dropoff_id;
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'shipments/pickup',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2004,7 +2006,7 @@ trait Shipping
                 ];
             }
             //get shipment status
-            $response = Requests::get(self::$enpoint . 'shipments/' . $shipment_id, [
+            $response = TerminalRequests::get(self::$enpoint . 'shipments/' . $shipment_id, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -2064,7 +2066,7 @@ trait Shipping
                 ];
             }
             //get shipment status
-            $response = Requests::get(self::$enpoint . 'users/carriers?type=' . $type, [
+            $response = TerminalRequests::get(self::$enpoint . 'users/carriers?type=' . $type, [
                 'Authorization' => 'Bearer ' . self::$skkey,
             ] + self::$request_header);
             $body = json_decode($response->body);
@@ -2112,7 +2114,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'shipments/cancel',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2176,7 +2178,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'users/default-currency',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2301,7 +2303,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::get(
+            $response = TerminalRequests::get(
                 self::$enpoint . 'transactions?' . http_build_query($dataQuery),
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2392,7 +2394,7 @@ trait Shipping
             }
 
             //get shipments
-            $response  = Requests::get(
+            $response  = TerminalRequests::get(
                 self::$v2_endpoint . 'shipments?' . http_build_query($params),
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2449,7 +2451,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::get(
+            $response = TerminalRequests::get(
                 self::$enpoint . 'shipments/' . $shipping_id,
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -2502,7 +2504,7 @@ trait Shipping
                 ];
             }
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'shipments/store-pickup',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,

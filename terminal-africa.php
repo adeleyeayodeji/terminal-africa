@@ -6,7 +6,7 @@
  * Author:      Terminal
  * Author URI:  http://www.terminal.africa
  * Description: Terminal Africa Shipping Method Plugin for WooCommerce
- * Version:     1.13.28
+ * Version:     1.14.0
  * License:     GPL-2.0+
  * License URL: http://www.gnu.org/licenses/gpl-2.0.txt
  * text-domain: terminal-africa
@@ -21,6 +21,9 @@ if (!defined('WPINC')) {
 }
 
 // Define constants.
+// Plugin version sent to the Terminal Africa API. Must always match the `Version:` line in the plugin header above.
+define('TERMINAL_AFRICA_PLUGIN_VERSION', '1.14.0');
+// Asset cache-busting only (a timestamp, not the plugin version).
 define('TERMINAL_AFRICA_VERSION', time());
 define('TERMINAL_AFRICA_PLUGIN_FILE', __FILE__);
 define('TERMINAL_AFRICA_PLUGIN_BASENAME', plugin_basename(__FILE__));

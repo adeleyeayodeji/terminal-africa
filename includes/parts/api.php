@@ -6,7 +6,7 @@ use TerminalAfricaShippingPlugin;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
-use WpOrg\Requests\Requests;
+use App\Terminal\Core\TerminalRequests;
 
 //security
 defined('ABSPATH') or die('No script kiddies please!');
@@ -182,7 +182,7 @@ trait TerminalRESTAPI
                 ])
             ];
 
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$enpoint . 'users/notifications/push',
                 [
                     'Authorization' => 'Bearer ' . self::$skkey,
@@ -1303,7 +1303,7 @@ trait TerminalRESTAPI
         try {
             $instance = TerminalAfricaShippingPlugin::instance();
             //send request
-            $response = Requests::get($instance::$enpoint . "users/secrete", [
+            $response = TerminalRequests::get($instance::$enpoint . "users/secrete", [
                 'Authorization' => 'Bearer ' . $instance::$skkey
             ]);
 

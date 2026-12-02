@@ -11,6 +11,7 @@ defined('ABSPATH') or die('No script kiddies please!');
  */
 
 use App\Terminal\Core\TerminalSession;
+use App\Terminal\Core\TerminalRequests;
 use TerminalAfrica\Includes\Parts\Menus;
 use TerminalAfrica\Includes\Parts\Ajax;
 use TerminalAfrica\Includes\Parts\Shipping;
@@ -116,12 +117,12 @@ class TerminalAfricaShippingPlugin
         /**
          * Set the request header
          * 
+         * Carries x-terminal-source and x-terminal-wp-version (since 1.14.0)
+         *
          * @since 1.12.0
          * @var array
          */
-        self::$request_header = [
-            'x-terminal-source' => 'wordpress'
-        ];
+        self::$request_header = TerminalRequests::headers();
 
         //check if terminal_africa_settings is set
         if ($settings = get_option("terminal_africa_settings")) {
@@ -232,6 +233,8 @@ class TerminalAfricaShippingPlugin
             $this->activate_terminal_init();
             //clear plugin update session
             $this->clear_plugin_update_session();
+            //admin notice when the Terminal API reports this plugin version is out of date
+            TerminalRequests::register_hooks();
 
             //apply filter to dokan_cart_shipping_packages
             add_filter('dokan_cart_shipping_packages', array($this, 'split_shipping_packages'), PHP_INT_MAX, 1);

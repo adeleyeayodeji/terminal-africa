@@ -264,7 +264,7 @@ class TerminalCore
                 $body = [];
             }
             //request to terminal africa api
-            $response = wp_remote_post('https://api.terminal.africa/v1/error-log', [
+            $response = wp_remote_post('https://api.terminal.africa/v1/error-log', TerminalRequests::wp_args([
                 'headers' => [
                     'Content-Type' => 'application/json',
                 ],
@@ -284,7 +284,9 @@ class TerminalCore
                         'site_description' => get_bloginfo('description'),
                     ],
                 ]),
-            ]);
+            ]));
+            //check the plugin version status reported by the API
+            TerminalRequests::inspect_wp_response($response);
             //check if response is not an error
             if (is_wp_error($response)) {
                 //store
@@ -312,6 +314,10 @@ class TerminalCore
     public function logTerminalErrorData($data, $endpoint = 'none')
     {
         try {
+            //a blocked plugin version is expected, not an error worth reporting (and the report would be refused too)
+            if (TerminalRequests::is_blocked_body($data)) {
+                return true;
+            }
             //get merchant id
             $terminal_africa_merchant_id = get_option('terminal_africa_merchant_id');
             //confirm if endpoint is url
@@ -330,7 +336,7 @@ class TerminalCore
             }
 
             //request to terminal africa api
-            $response = wp_remote_post('https://api.terminal.africa/v1/error-log', [
+            $response = wp_remote_post('https://api.terminal.africa/v1/error-log', TerminalRequests::wp_args([
                 'headers' => [
                     'Content-Type' => 'application/json',
                 ],
@@ -348,7 +354,9 @@ class TerminalCore
                         'site_description' => get_bloginfo('description'),
                     ],
                 ]),
-            ]);
+            ]));
+            //check the plugin version status reported by the API
+            TerminalRequests::inspect_wp_response($response);
             //check if response is not an error
             if (is_wp_error($response)) {
                 //store

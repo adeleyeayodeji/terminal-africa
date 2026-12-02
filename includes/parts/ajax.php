@@ -7,7 +7,7 @@ defined('ABSPATH') or die('No script kiddies please!');
 
 use App\Terminal\Core\TerminalSession;
 use Exception;
-use WpOrg\Requests\Requests;
+use App\Terminal\Core\TerminalRequests;
 use TerminalLogHandler;
 
 /**
@@ -401,7 +401,7 @@ trait Ajax
             $domain = parse_url($site_url, PHP_URL_HOST);
 
             //request payment access
-            $response = Requests::post(
+            $response = TerminalRequests::post(
                 self::$endpoint . "users/payment/opt-in",
                 [
                     'Authorization' => 'Bearer ' . self::$skkey
@@ -462,7 +462,7 @@ trait Ajax
             //validate keys
             $validate_keys = $this->checkKeys($public_key, $secret_key);
             //send request
-            $response = Requests::get($validate_keys["endpoint"] . "users/secrete", [
+            $response = TerminalRequests::get($validate_keys["endpoint"] . "users/secrete", [
                 'Authorization' => 'Bearer ' . $secret_key
             ]);
             //check if response is 200
@@ -530,7 +530,7 @@ trait Ajax
             }
 
             //send request
-            $response = Requests::get(self::$enpoint . "users/secrete", [
+            $response = TerminalRequests::get(self::$enpoint . "users/secrete", [
                 'Authorization' => 'Bearer ' . self::$skkey
             ] + self::$request_header);
 

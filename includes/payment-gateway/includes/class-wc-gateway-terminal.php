@@ -3,7 +3,7 @@
 
 use App\Terminal\Core\TerminalSession;
 use SmartyStreets\PhpSdk\Request;
-use WpOrg\Requests\Requests;
+use App\Terminal\Core\TerminalRequests;
 
 if (!defined('ABSPATH')) exit("No direct script access allowed"); // Exit if accessed directly
 
@@ -319,7 +319,7 @@ if (class_exists("WC_Payment_Gateway")) {
                 $payment_id = $order->get_meta('terminal_africa_payment_id');
 
                 //get payment status from terminal africa
-                $request = Requests::get(
+                $request = TerminalRequests::get(
                     $terminal_africa_shipping_plugin::$payment_endpoint . $payment_id,
                     array(
                         'Content-Type' => 'application/json',
@@ -571,7 +571,7 @@ if (class_exists("WC_Payment_Gateway")) {
                 ) + $terminal_africa_shipping_plugin::$request_header;
 
                 //request
-                $request = Requests::post($terminal_africa_shipping_plugin::$payment_endpoint, $headers, $request_data, array('timeout' => 60));
+                $request = TerminalRequests::post($terminal_africa_shipping_plugin::$payment_endpoint, $headers, $request_data, array('timeout' => 60));
 
                 //check if request was successful
                 if (!$request->success) {

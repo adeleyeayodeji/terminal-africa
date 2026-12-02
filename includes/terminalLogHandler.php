@@ -2,7 +2,7 @@
 //security
 defined('ABSPATH') or die('No script kiddies please!');
 
-use \WpOrg\Requests\Requests;
+use App\Terminal\Core\TerminalRequests;
 
 /**
  * TerminalLogHandler
@@ -105,7 +105,7 @@ class TerminalLogHandler
             $site_url = site_url();
             $domain = parse_url($site_url, PHP_URL_HOST);
             //log activation of terminal
-            $response = wp_remote_post($terminal_africa_shipping_plugin::$endpoint . $path, [
+            $response = wp_remote_post($terminal_africa_shipping_plugin::$endpoint . $path, TerminalRequests::wp_args([
                 'headers' => [
                     'Content-Type' => 'application/json',
                 ] + $terminal_africa_shipping_plugin::$request_header,
@@ -114,7 +114,9 @@ class TerminalLogHandler
                     'domain' => $domain,
                     'platform' => 'wordpress'
                 ] + $userData),
-            ]);
+            ]));
+            //check the plugin version status reported by the API
+            TerminalRequests::inspect_wp_response($response);
             //check if response is not an error
             if (is_wp_error($response)) {
                 //store
@@ -214,7 +216,7 @@ class TerminalLogHandler
             //get the domain
             $domain = parse_url($site_url, PHP_URL_HOST);
             //log activation of terminal
-            $response = wp_remote_post($terminal_africa_shipping_plugin::$endpoint . 'plugin/find', [
+            $response = wp_remote_post($terminal_africa_shipping_plugin::$endpoint . 'plugin/find', TerminalRequests::wp_args([
                 'headers' => [
                     'Content-Type' => 'application/json',
                 ] + $terminal_africa_shipping_plugin::$request_header,
@@ -222,7 +224,9 @@ class TerminalLogHandler
                     'domain' => $domain,
                     'platform' => 'wordpress'
                 ] + $userData),
-            ]);
+            ]));
+            //check the plugin version status reported by the API
+            TerminalRequests::inspect_wp_response($response);
 
             //check if response is not an error
             if (is_wp_error($response)) {
